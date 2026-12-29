@@ -111,7 +111,9 @@
     HANDLERS[op.type](state, op);
     if (op.log) {
       if (!Array.isArray(state.activityLog)) state.activityLog = [];
-      state.activityLog.unshift({ id: op.id, text: String(op.log), ts: op.ts });
+      var line = { id: op.id, text: String(op.log), ts: op.ts };
+      if (op.by) line.by = String(op.by);
+      state.activityLog.unshift(line);
       state.activityLog = state.activityLog.slice(0, 50);
     }
     state.applied.push(op.id);
