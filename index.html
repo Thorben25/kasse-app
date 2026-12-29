@@ -467,30 +467,63 @@
     renderMain(); renderTabs();
   }
 
+  function useCode(code) {
+    return fetch(SYNC_URL, { headers: { "x-sync-secret": code } }).then(function (r) {
+      if (r.status === 401) throw new Error("Falscher Code.");
+      if (!r.ok) throw new Error("Keine Verbindung. Bitte später nochmal.");
+      return r.json();
+    }, function () { throw new Error("Keine Verbindung. Bitte später nochmal."); }).then(function (data) {
+      groupCode = code; localStorage.setItem(CODE_KEY, code);
+      var open = document.getElementById("codeOverlay");
+      if (open) open.remove();
+      if (data) adoptState(data); else if (state.people.length) save();
+    });
+  }
+
+  // Liest den Code aus "#code=…" (Einladungslink oder eingefügter Link).
+  function codeFromLink(value) {
+    var m = value.match(/#code=([^&\s]+)/);
+    if (!m) return "";
+    try { return decodeURIComponent(m[1]); } catch (e) { return ""; }
+  }
+
+  function takeInvite() {
+    var code = codeFromLink(location.hash);
+    if (code) history.replaceState(null, "", location.pathname + location.search);
+    return code;
+  }
+
+  function openInvite(code) {
+    useCode(code).catch(function (err) {
+      if (groupCode) fetchServerState(true); else showCodeModal(err.message);
+    });
+  }
+
+  function shareInvite() {
+    var link = location.origin + location.pathname + "#code=" + encodeURIComponent(groupCode);
+    if (navigator.share) { navigator.share({ title: "Hot Pigs Kasse", url: link }).catch(function () {}); return; }
+    var manual = function () { prompt("Link zum Kopieren:", link); };
+    if (!navigator.clipboard) { manual(); return; }
+    navigator.clipboard.writeText(link).then(function () { alert("Einladungslink kopiert."); }, manual);
+  }
+
   function showCodeModal(message) {
-    if (document.getElementById("codeOverlay")) return;
+    var shown = document.querySelector("#codeOverlay p");
+    if (shown) { shown.textContent = message || ""; return; }
     var overlay = el("div", { class: "overlay", id: "codeOverlay" });
     var sheet = el("form", { class: "sheet" });
     var input = el("input", { type: "password", autocomplete: "current-password" });
     var error = el("p", { style: "margin:8px 0 0;color:var(--owe);font-size:0.85rem;" }, [text(message || "")]);
     sheet.appendChild(el("h3", {}, [text("Gruppen-Code")]));
-    sheet.appendChild(el("div", { class: "field" }, [el("label", {}, [text("Einmal auf diesem Gerät eingeben")]), input]));
+    sheet.appendChild(el("div", { class: "field" }, [el("label", {}, [text("Code oder Einladungslink einfügen")]), input]));
     sheet.appendChild(error);
     sheet.appendChild(el("div", { class: "sheet-actions" }, [el("button", { class: "btn-primary", type: "submit" }, [text("Öffnen")])]));
     sheet.addEventListener("submit", function (e) {
       e.preventDefault();
-      var code = input.value.trim();
+      var code = codeFromLink(input.value) || input.value.trim();
       if (!/^[\x21-\x7E]+$/.test(code)) { error.textContent = "Bitte ohne Leerzeichen und Umlaute eingeben."; return; }
       error.textContent = "Prüfe…";
-      fetch(SYNC_URL, { headers: { "x-sync-secret": code } }).then(function (r) {
-        if (r.status === 401) { error.textContent = "Falscher Code."; return; }
-        if (!r.ok) throw new Error("bad status");
-        return r.json().then(function (data) {
-          groupCode = code; localStorage.setItem(CODE_KEY, code);
-          overlay.remove();
-          if (data) adoptState(data); else if (state.people.length) save();
-        });
-      }).catch(function () { error.textContent = "Keine Verbindung. Bitte später nochmal."; });
+      useCode(code).catch(function (err) { error.textContent = err.message; });
     });
     overlay.appendChild(sheet);
     document.body.appendChild(overlay);
@@ -933,6 +966,13 @@
     priceRow.appendChild(priceInput);
     settingsCard.appendChild(priceRow);
 
+    var inviteRow = el("div", { class: "settings-item" });
+    inviteRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Einladungslink")]), el("div", { class: "hint" }, [text("Wer ihn öffnet, ist drin")])]));
+    var inviteBtn = el("button", { class: "btn-secondary", type: "button" }, [text("Teilen")]);
+    inviteBtn.addEventListener("click", shareInvite);
+    inviteRow.appendChild(inviteBtn);
+    settingsCard.appendChild(inviteRow);
+
     var exportRow = el("div", { class: "settings-item" });
     exportRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Backup exportieren")]), el("div", { class: "hint" }, [text("Als Datei speichern")])]));
     var exportBtn = el("button", { class: "btn-secondary" }, [text("Export")]);
@@ -1080,7 +1120,10 @@
   renderTabs();
   renderMain();
 
-  if (groupCode) fetchServerState(true); else showCodeModal();
+  var invite = takeInvite();
+  if (invite) openInvite(invite);
+  else if (groupCode) fetchServerState(true); else showCodeModal();
+  window.addEventListener("hashchange", function () { var code = takeInvite(); if (code) openInvite(code); });
   setInterval(function () { fetchServerState(false); }, 8000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") fetchServerState(false);
