@@ -124,7 +124,7 @@
     position: relative; overflow: hidden; height: 134px; padding: 14px; border: 0; cursor: pointer; text-align: left;
     display: flex; flex-direction: column; justify-content: space-between;
     background: var(--surface); border-radius: 16px 16px 32px 32px; box-shadow: inset 0 0 0 1.5px var(--border), var(--shadow);
-    transition: transform 0.12s; -webkit-user-select: none; user-select: none;
+    transition: transform 0.12s; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   .glass:active { transform: scale(0.96); }
   .glass .beer {
@@ -671,7 +671,19 @@
         el("span", { class: "e" }, [text(euro(personCalc(p).verbraucht))])
       ])
     ]);
+    // Lang drücken (oder Rechtsklick) öffnet nur die Leiste, ohne etwas zu buchen.
+    var held = false, holdTimer, x, y;
+    function openBar() { held = true; lastQuickAction = { personId: p.id, delta: 0 }; actionBar(); }
+    function stopHold() { clearTimeout(holdTimer); }
+    tile.addEventListener("pointerdown", function (e) {
+      held = false; x = e.clientX; y = e.clientY;
+      stopHold(); holdTimer = setTimeout(openBar, 500);
+    });
+    tile.addEventListener("pointermove", function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stopHold(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) { tile.addEventListener(type, stopHold); });
+    tile.addEventListener("contextmenu", function (e) { e.preventDefault(); stopHold(); openBar(); });
     tile.addEventListener("click", function () {
+      if (held) { held = false; return; }
       lastQuickAction = { personId: p.id, delta: 1 };
       commit({ type: "drink", personId: p.id, delta: 1, log: p.name + " +1 Bier" });
     });
@@ -702,7 +714,7 @@
       class: "search", type: "search", placeholder: "Person suchen…", value: searchTerm,
       oninput: function (e) { searchTerm = e.target.value; fillGlasses(grid); }
     }));
-    wrap.appendChild(el("p", { class: "per-drink" }, [text("Antippen bucht ein Getränk für " + euro(state.price) + ".")]));
+    wrap.appendChild(el("p", { class: "per-drink" }, [text("Antippen bucht ein Getränk für " + euro(state.price) + ". Lange drücken zum Korrigieren.")]));
     fillGlasses(grid);
     wrap.appendChild(grid);
     return wrap;
