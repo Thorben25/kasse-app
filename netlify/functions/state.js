@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { getStore } = require("@netlify/blobs");
 const { empty, applyOp } = require("../../ops.js");
 
@@ -5,7 +6,8 @@ const CORS_HEADERS = {
   "content-type": "application/json",
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, x-sync-secret"
+  "access-control-allow-headers": "content-type, x-sync-secret",
+  "cache-control": "no-store"
 };
 
 // Vor diesen Änderungen wird immer eine Sicherung angelegt.
@@ -68,15 +70,82 @@ async function change(store, op) {
   return reply(503, { error: "Gerade zu viel los. Wird gleich erneut versucht." });
 }
 
+// ---- Zugänge ----
+// Admin: ADMIN_CODE (Netlify-Variable). Gemeinsam: SYNC_SECRET, abschaltbar.
+// Persönlich: zufälliger Code je Person, gespeichert wird nur sein Hash.
+const hash = (code) => crypto.createHash("sha256").update(code).digest("hex");
+
+async function readAccess(store) {
+  const found = await store.getWithMetadata("zugaenge", { type: "json" });
+  return { etag: found && found.etag, data: (found && found.data) || { members: [], sharedOff: false } };
+}
+
+async function identify(store, code) {
+  if (!code) return null;
+  if (process.env.ADMIN_CODE && code === process.env.ADMIN_CODE) return { role: "admin", name: "Admin" };
+  const { data } = await readAccess(store);
+  if (process.env.SYNC_SECRET && code === process.env.SYNC_SECRET) {
+    // Ohne Admin-Code lässt sich der gemeinsame Code nicht abschalten (sonst käme niemand mehr hinein).
+    return data.sharedOff && process.env.ADMIN_CODE ? null : { role: "shared", name: "" };
+  }
+  const h = hash(code);
+  const member = data.members.find((m) => m.hash === h);
+  return member ? { role: "member", name: member.name, id: member.id } : null;
+}
+
+async function touch(store, user) {
+  if (user.role !== "member") return;
+  const key = "gesehen/" + user.id;
+  const last = await store.get(key, { type: "json" });
+  if (!last || Date.now() - Date.parse(last.ts) > 60 * 60 * 1000) await store.setJSON(key, { ts: new Date().toISOString() });
+}
+
+async function listAccess(store) {
+  const { data } = await readAccess(store);
+  const members = [];
+  for (const m of data.members) {
+    const seen = await store.get("gesehen/" + m.id, { type: "json" });
+    members.push({ id: m.id, name: m.name, created: m.created, lastSeen: seen ? seen.ts : null });
+  }
+  return { members, sharedOff: Boolean(data.sharedOff) };
+}
+
+function token() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  return Array.from({ length: 24 }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
+}
+
+async function changeAccess(store, action) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { etag, data } = await readAccess(store);
+    let created;
+    if (action.action === "create") {
+      const name = String(action.name || "").trim().slice(0, 40);
+      if (!name) return reply(400, { error: "Name fehlt." });
+      created = token();
+      // Ein neuer Link für denselben Namen ersetzt den alten.
+      data.members = data.members.filter((m) => m.name.toLowerCase() !== name.toLowerCase());
+      data.members.push({ id: crypto.randomUUID(), name, hash: hash(created), created: new Date().toISOString() });
+    } else if (action.action === "remove") {
+      data.members = data.members.filter((m) => m.id !== action.id);
+    } else if (action.action === "shared") {
+      data.sharedOff = Boolean(action.off);
+    } else {
+      return reply(400, { error: "Unbekannte Aktion." });
+    }
+    const result = await store.setJSON("zugaenge", data, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+    if (result.modified) {
+      const check = (await readAccess(store)).data;
+      if (JSON.stringify(check) === JSON.stringify(data)) return reply(200, { token: created });
+    }
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 200));
+  }
+  return reply(503, { error: "Bitte gleich nochmal versuchen." });
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") {
     return { statusCode: 204, headers: CORS_HEADERS, body: "" };
-  }
-
-  var headers = event.headers || {};
-  var providedSecret = headers["x-sync-secret"] || headers["X-Sync-Secret"];
-  if (!process.env.SYNC_SECRET || providedSecret !== process.env.SYNC_SECRET) {
-    return reply(401, { error: "unauthorized" });
   }
 
   var storeConfig = { name: "hotpigs-state", consistency: "strong" };
@@ -86,10 +155,23 @@ exports.handler = async (event) => {
   }
   const store = getStore(storeConfig);
 
+  const headers = event.headers || {};
+  const user = await identify(store, headers["x-sync-secret"] || headers["X-Sync-Secret"]);
+  if (!user) return reply(401, { error: "unauthorized" });
+  const answer = (response) => {
+    response.headers = Object.assign({}, response.headers, { "x-rolle": user.role, "x-name": encodeURIComponent(user.name) });
+    return response;
+  };
+
   if (event.httpMethod === "GET") {
-    if ((event.queryStringParameters || {}).backups) return reply(200, { backups: await listBackups(store) });
+    const query = event.queryStringParameters || {};
+    if (query.backups) return answer(reply(200, { backups: await listBackups(store) }));
+    if (query.zugaenge) {
+      return user.role === "admin" ? answer(reply(200, await listAccess(store))) : reply(403, { error: "Nur für den Admin." });
+    }
+    await touch(store, user);
     const data = await store.get("current", { type: "json" });
-    return reply(200, data || null);
+    return answer(reply(200, data || null));
   }
 
   if (event.httpMethod === "POST") {
@@ -100,8 +182,15 @@ exports.handler = async (event) => {
       return reply(400, { error: "invalid json" });
     }
     // Alte App-Versionen schicken den ganzen Stand. Das würde andere Einträge überschreiben.
+    if (body && body.access) {
+      if (user.role !== "admin") return reply(403, { error: "Nur für den Admin." });
+      return answer(await changeAccess(store, body.access));
+    }
     if (!body || !body.op || typeof body.op.id !== "string") return reply(400, { error: "Bitte App neu öffnen." });
-    return change(store, body.op);
+    // Wer eingetragen hat, bestimmt der Server, nicht das Gerät.
+    delete body.op.by;
+    if (user.name) body.op.by = user.name;
+    return answer(await change(store, body.op));
   }
 
   return reply(405, { error: "method not allowed" });
