@@ -594,32 +594,34 @@
       text("Hot Pigs Kasse · abgeschlossen am " + d.toLocaleDateString("de-DE") + " · " + euro(entry.price) + " pro Getränk")
     ]));
 
+    // Ältere Abrechnungen haben Vortrag und Einkäufe noch nicht gespeichert.
+    var detailed = entry.rows.some(function (r) { return r.vortrag !== undefined; });
+    var columns = (detailed ? [["Vortrag", "vortrag"], ["Einkäufe / Zahlungen", "einkaufe"]] : [])
+      .concat([["Verbraucht", "verbraucht"], ["Guthaben", "guthaben"]]);
+    function tableRow(tag, cells) {
+      return el("tr", {}, cells.map(function (c) { return el(tag, {}, [text(c)]); }));
+    }
+
     var table = el("table", {});
-    var thead = el("thead", {}, [el("tr", {}, [
-      el("th", {}, [text("Name")]), el("th", {}, [text("Verbraucht")]),
-      el("th", {}, [text("Guthaben")]), el("th", {}, [text("Zu zahlen")])
-    ])]);
-    table.appendChild(thead);
+    table.appendChild(el("thead", {}, [tableRow("th",
+      ["Name"].concat(columns.map(function (c) { return c[0]; }), ["Zu zahlen"]))]));
 
     var tbody = el("tbody", {});
-    var totalVerbraucht = 0, totalZu = 0;
+    var sums = {}, totalZu = 0;
     entry.rows.forEach(function (r) {
       var zu = r.guthaben < -0.004 ? -r.guthaben : 0;
-      totalVerbraucht += r.verbraucht; totalZu += zu;
-      tbody.appendChild(el("tr", {}, [
-        el("td", {}, [text(r.name)]),
-        el("td", {}, [text(euro(r.verbraucht))]),
-        el("td", {}, [text(euro(r.guthaben))]),
-        el("td", {}, [text(zu > 0 ? euro(zu) : "–")])
-      ]));
+      totalZu += zu;
+      var values = columns.map(function (c) {
+        var v = r[c[1]] || 0;
+        sums[c[1]] = (sums[c[1]] || 0) + v;
+        return euro(v);
+      });
+      tbody.appendChild(tableRow("td", [r.name].concat(values, [zu > 0 ? euro(zu) : "–"])));
     });
     table.appendChild(tbody);
 
-    var tfoot = el("tfoot", {}, [el("tr", {}, [
-      el("td", {}, [text("Summe")]), el("td", {}, [text(euro(totalVerbraucht))]),
-      el("td", {}, []), el("td", {}, [text(euro(totalZu))])
-    ])]);
-    table.appendChild(tfoot);
+    table.appendChild(el("tfoot", {}, [tableRow("td", ["Summe"].concat(
+      columns.map(function (c) { return c[1] === "guthaben" ? "" : euro(sums[c[1]] || 0); }), [euro(totalZu)]))]));
 
     area.appendChild(table);
     window.print();
@@ -1064,7 +1066,7 @@
       var label = input.value.trim() || suggestion;
       var rows = state.people.map(function (p) {
         var c = personCalc(p);
-        return { name: p.name, verbraucht: c.verbraucht, guthaben: c.guthaben };
+        return { name: p.name, vortrag: c.vortrag, einkaufe: c.einkaufe, verbraucht: c.verbraucht, guthaben: c.guthaben };
       });
       var entry = { id: uid(), label: label, closedAt: new Date().toISOString(), price: state.price, rows: rows };
       entry.undo = JSON.parse(JSON.stringify(state.period));
