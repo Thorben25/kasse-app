@@ -46,7 +46,9 @@
     --shadow: 0 6px 24px rgba(18,36,46,0.10);
   }
 
-  * { box-sizing: border-box; }
+  /* kein Zoomen beim schnellen Doppeltippen; unter 16px zoomt das iPhone beim Antippen von Feldern */
+  * { box-sizing: border-box; touch-action: manipulation; }
+  input, select { font-size: 16px !important; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--bg);
