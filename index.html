@@ -359,6 +359,7 @@
   </nav>
 </div>
 
+<script src="ops.js"></script>
 <script>
 (function () {
   "use strict";
@@ -366,21 +367,6 @@
   var STORAGE_KEY = "hotpigs-kasse-v1";
 
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-
-  // Namen und Daten liegen nur auf dem Server, nicht im Quelltext.
-  function defaultState() {
-    return {
-      version: 1, price: 1.5, people: [],
-      period: { startedAt: new Date().toISOString(), vortrag: {}, drinks: {}, einkaufe: [] },
-      history: [], activityLog: []
-    };
-  }
-
-  function logActivity(text) {
-    if (!Array.isArray(state.activityLog)) state.activityLog = [];
-    state.activityLog.unshift({ id: uid(), text: text, ts: new Date().toISOString() });
-    state.activityLog = state.activityLog.slice(0, 50);
-  }
 
   function relativeTime(iso) {
     var diffMs = Date.now() - new Date(iso).getTime();
@@ -398,48 +384,99 @@
   var CODE_KEY = "hotpigs-kasse-code";
   var groupCode = localStorage.getItem(CODE_KEY) || "";
 
-  function load() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.people) return defaultState();
-      if (!Array.isArray(parsed.activityLog)) parsed.activityLog = [];
-      return parsed;
-    } catch (e) { return defaultState(); }
+  var OPS_KEY = "hotpigs-kasse-ops";
+
+  function copy(x) { return JSON.parse(JSON.stringify(x)); }
+
+  function readStored(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
   }
 
-  // Serialized so rapid successive saves can't complete out of order: each POST only
-  // starts once the previous one has finished, and always sends whatever `state` is
-  // current at send time - so the last write is always the one that lands.
-  var syncChain = Promise.resolve();
-  var syncPending = false;
+  // confirmed = letzter Stand vom Server, pending = noch nicht bestätigte Änderungen,
+  // state = beides zusammen (das wird angezeigt).
+  var confirmed = readStored(STORAGE_KEY, null);
+  if (!confirmed || !confirmed.people) confirmed = KasseOps.empty();
+  if (!Array.isArray(confirmed.activityLog)) confirmed.activityLog = [];
+  var pending = readStored(OPS_KEY, []);
+  var sending = false;
+  var state;
 
-  function save(opts) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if ((opts && opts.skipSync) || !groupCode) return;
-    syncPending = true;
-    setSyncStatus("saving");
-    syncChain = syncChain.then(function () {
-      var payload = JSON.stringify(state);
-      return fetch(SYNC_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-sync-secret": groupCode },
-        body: payload
-      }).then(function (r) {
+  function rebuild() {
+    state = copy(confirmed);
+    pending.forEach(function (op) {
+      try { KasseOps.applyOp(state, op); } catch (e) { /* wird beim Senden verworfen */ }
+    });
+  }
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(confirmed));
+    localStorage.setItem(OPS_KEY, JSON.stringify(pending));
+  }
+
+  // Neu zeichnen nur, wenn sich etwas Sichtbares geändert hat und niemand tippt.
+  function refresh() {
+    var before = JSON.stringify([state.people, state.period, state.history, state.price]);
+    rebuild();
+    if (before !== JSON.stringify([state.people, state.period, state.history, state.price]) && !userIsTyping()) renderMain();
+  }
+
+  function stamp(op) { op.id = uid(); op.ts = new Date().toISOString(); return op; }
+
+  function post(op) {
+    return fetch(SYNC_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-sync-secret": groupCode },
+      body: JSON.stringify({ op: op })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
         if (r.status === 401) showCodeModal("Der Gruppen-Code wurde geändert.");
-        if (!r.ok) throw new Error("bad status");
-        return r.json();
-      }).then(function (res) {
-        state.updatedAt = res.updatedAt;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        syncPending = false;
-        setSyncStatus("synced");
+        if (!r.ok || !body.state) { var err = new Error(body.error || "Keine Verbindung."); err.status = r.status; throw err; }
+        return body.state;
       });
-    }).catch(function () { syncPending = false; setSyncStatus("offline"); });
+    });
   }
 
-  var state = load();
+  // Schickt die Änderungen nacheinander. Was nicht durchgeht, bleibt gespeichert
+  // und wird später erneut versucht.
+  function flush() {
+    if (sending || !pending.length || !groupCode) return;
+    sending = true;
+    setSyncStatus("saving");
+    var op = pending[0];
+    post(op).then(function (server) {
+      confirmed = server; pending.shift(); sending = false;
+      persist(); refresh(); setSyncStatus("synced"); flush();
+    }).catch(function (err) {
+      sending = false;
+      if (err.status === 400 || err.status === 409) {
+        pending.shift(); persist(); refresh(); alert(err.message); flush();
+      } else setSyncStatus("offline");
+    });
+  }
+
+  // Normale Änderung: sofort anzeigen, im Hintergrund speichern (geht auch offline).
+  function commit(op) {
+    pending.push(stamp(op));
+    persist(); rebuild(); renderMain(); flush();
+  }
+
+  // Große Änderungen (Abrechnung, Zurücksetzen …) nur mit Verbindung.
+  function sendNow(op) {
+    if (pending.length || sending) {
+      flush();
+      alert("Es sind noch nicht alle Einträge gespeichert. Bitte Verbindung prüfen und gleich nochmal versuchen.");
+      return Promise.reject(new Error("pending"));
+    }
+    sending = true; setSyncStatus("saving");
+    return post(stamp(op)).then(function (server) {
+      confirmed = server; sending = false; persist(); rebuild(); setSyncStatus("synced"); renderMain(); flush();
+    }, function (err) {
+      sending = false; setSyncStatus("offline"); alert(err.message); flush();
+      throw err;
+    });
+  }
+
+  rebuild();
   var currentView = "erfassen";
   var searchTerm = "";
   var lastQuickAction = null;
@@ -460,11 +497,10 @@
   }
 
   function adoptState(data) {
-    state = data;
-    if (!Array.isArray(state.activityLog)) state.activityLog = [];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    setSyncStatus("synced");
-    renderMain(); renderTabs();
+    if (confirmed.updatedAt && data.updatedAt < confirmed.updatedAt) return;
+    confirmed = data;
+    if (!Array.isArray(confirmed.activityLog)) confirmed.activityLog = [];
+    persist(); refresh();
   }
 
   function useCode(code) {
@@ -476,7 +512,8 @@
       groupCode = code; localStorage.setItem(CODE_KEY, code);
       var open = document.getElementById("codeOverlay");
       if (open) open.remove();
-      if (data) adoptState(data); else if (state.people.length) save();
+      if (data) { confirmed = data; persist(); rebuild(); setSyncStatus("synced"); renderMain(); renderTabs(); }
+      flush();
     });
   }
 
@@ -495,7 +532,7 @@
 
   function openInvite(code) {
     useCode(code).catch(function (err) {
-      if (groupCode) fetchServerState(true); else showCodeModal(err.message);
+      if (groupCode) fetchServerState(); else showCodeModal(err.message);
     });
   }
 
@@ -530,20 +567,16 @@
     input.focus();
   }
 
-  function fetchServerState(isInitial) {
+  function fetchServerState() {
     if (!groupCode) return;
     fetch(SYNC_URL, { headers: { "x-sync-secret": groupCode } }).then(function (r) {
       if (r.status === 401) showCodeModal("Der Gruppen-Code wurde geändert.");
       if (!r.ok) throw new Error("bad status");
       return r.json();
     }).then(function (data) {
-      if (!data) {
-        if (isInitial && state.people.length) { setSyncStatus("synced"); save(); }
-        return;
-      }
-      if (data.updatedAt && data.updatedAt === state.updatedAt) { setSyncStatus("synced"); return; }
-      if (!isInitial && userIsTyping()) { setSyncStatus("synced"); return; }
-      adoptState(data);
+      if (data && data.updatedAt !== confirmed.updatedAt) adoptState(data);
+      setSyncStatus(pending.length ? "saving" : "synced");
+      flush();
     }).catch(function () { setSyncStatus("offline"); });
   }
 
@@ -553,18 +586,7 @@
     return v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
   }
 
-  function einkaufSum(personId) {
-    return state.period.einkaufe.filter(function (e) { return e.personId === personId; })
-      .reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
-  }
-
-  function personCalc(p) {
-    var verbraucht = (state.period.drinks[p.id] || 0) * state.price;
-    var vortrag = state.period.vortrag[p.id] || 0;
-    var eink = einkaufSum(p.id);
-    var guthaben = vortrag + eink - verbraucht;
-    return { verbraucht: verbraucht, vortrag: vortrag, einkaufe: eink, guthaben: guthaben, zuZahlen: guthaben < 0 ? -guthaben : 0 };
-  }
+  function personCalc(p) { return KasseOps.calc(state, p.id); }
 
   function el(tag, attrs, children) {
     var e = document.createElement(tag);
@@ -643,10 +665,9 @@
       )]));
       undoBar.addEventListener("click", function () {
         var a = lastQuickAction;
-        state.period.drinks[a.personId] = Math.max(0, (state.period.drinks[a.personId] || 0) - a.delta);
-        logActivity("Rückgängig: " + a.personName + " " + (a.delta > 0 ? "+1" : "–1") + " Bier");
         lastQuickAction = null;
-        save(); renderMain();
+        commit({ type: "drink", personId: a.personId, delta: -a.delta,
+          log: "Rückgängig: " + a.personName + " " + (a.delta > 0 ? "+1" : "–1") + " Bier" });
       });
       wrap.appendChild(undoBar);
     }
@@ -677,10 +698,8 @@
       var minus = el("button", { class: "step-btn", "aria-label": "Ein Bier abziehen bei " + p.name }, [text("–")]);
       minus.addEventListener("click", function () {
         if ((state.period.drinks[p.id] || 0) <= 0) return;
-        state.period.drinks[p.id] = Math.max(0, (state.period.drinks[p.id] || 0) - 1);
-        logActivity(p.name + " –1 Bier");
         lastQuickAction = { personId: p.id, personName: p.name, delta: -1 };
-        save(); renderMain();
+        commit({ type: "drink", personId: p.id, delta: -1, log: p.name + " –1 Bier" });
       });
 
       var count = el("input", {
@@ -690,20 +709,17 @@
       count.addEventListener("change", function (e) {
         var v = Math.max(0, parseInt(e.target.value, 10) || 0);
         var old = state.period.drinks[p.id] || 0;
-        state.period.drinks[p.id] = v;
-        if (v !== old) logActivity(p.name + ": Bier-Anzahl " + old + " → " + v);
+        if (v === old) return;
         lastQuickAction = null;
-        save(); renderMain();
+        commit({ type: "setDrinks", personId: p.id, value: v, log: p.name + ": Bier-Anzahl " + old + " → " + v });
       });
 
       var stepper = el("div", { class: "stepper" }, [minus, count]);
 
       var plus = el("button", { class: "big-plus", "aria-label": "Ein Bier für " + p.name }, [text("+")]);
       plus.addEventListener("click", function () {
-        state.period.drinks[p.id] = (state.period.drinks[p.id] || 0) + 1;
-        logActivity(p.name + " +1 Bier");
         lastQuickAction = { personId: p.id, personName: p.name, delta: 1 };
-        save(); renderMain();
+        commit({ type: "drink", personId: p.id, delta: 1, log: p.name + " +1 Bier" });
       });
 
       row.appendChild(nameBox); row.appendChild(stepper); row.appendChild(plus);
@@ -743,10 +759,12 @@
       var amt = parseFloat(String(amountInput.value).replace(",", "."));
       if (!select.value || !amt || amt <= 0) return;
       var buyer = state.people.find(function (p) { return p.id === select.value; });
-      state.period.einkaufe.unshift({ id: uid(), personId: select.value, amount: amt, note: noteInput.value.trim(), date: new Date().toISOString() });
-      logActivity("Einkauf: " + (buyer ? buyer.name : "?") + " " + euro(amt) + (noteInput.value.trim() ? " (" + noteInput.value.trim() + ")" : ""));
+      var note = noteInput.value.trim();
       lastQuickAction = null;
-      save(); renderMain();
+      document.activeElement.blur();
+      commit({ type: "addEinkauf",
+        entry: { id: uid(), personId: select.value, amount: amt, note: note, date: new Date().toISOString() },
+        log: "Einkauf: " + (buyer ? buyer.name : "?") + " " + euro(amt) + (note ? " (" + note + ")" : "") });
     });
     formCard.appendChild(form);
     wrap.appendChild(formCard);
@@ -768,9 +786,8 @@
         var del = el("button", { class: "icon-btn", "aria-label": "Löschen" }, []);
         del.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
         del.addEventListener("click", function () {
-          state.period.einkaufe = state.period.einkaufe.filter(function (e) { return e.id !== item.id; });
-          logActivity("Einkauf gelöscht: " + (person ? person.name : "?") + " " + euro(item.amount));
-          save(); renderMain();
+          commit({ type: "delEinkauf", einkaufId: item.id,
+            log: "Einkauf gelöscht: " + (person ? person.name : "?") + " " + euro(item.amount) });
         });
         row.appendChild(del);
         listCard.appendChild(row);
@@ -821,9 +838,9 @@
           if (answer === null) return;
           var amount = Math.round(parseFloat(answer.replace(",", ".")) * 100) / 100;
           if (!(amount > 0)) { alert("Bitte einen Betrag größer als 0 eingeben."); return; }
-          state.period.einkaufe.unshift({ id: uid(), personId: c.id, amount: amount, note: "Bezahlt", date: new Date().toISOString() });
-          logActivity(c.name + " hat " + euro(amount) + " bezahlt");
-          save(); renderMain();
+          commit({ type: "addEinkauf",
+            entry: { id: uid(), personId: c.id, amount: amount, note: "Bezahlt", date: new Date().toISOString() },
+            log: c.name + " hat " + euro(amount) + " bezahlt" });
         });
         detail.appendChild(paid);
       }
@@ -928,11 +945,7 @@
       del.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>';
       del.addEventListener("click", function () {
         if (!confirm(p.name + " wirklich entfernen? Alle Daten dieser Person gehen verloren.")) return;
-        state.people = state.people.filter(function (x) { return x.id !== p.id; });
-        delete state.period.vortrag[p.id]; delete state.period.drinks[p.id];
-        state.period.einkaufe = state.period.einkaufe.filter(function (e) { return e.personId !== p.id; });
-        logActivity("Person entfernt: " + p.name);
-        save(); renderMain();
+        commit({ type: "delPerson", personId: p.id, log: "Person entfernt: " + p.name });
       });
       row.appendChild(del);
       peopleCard.appendChild(row);
@@ -943,10 +956,8 @@
     addBtn.addEventListener("click", function () {
       var n = addInput.value.trim();
       if (!n) return;
-      var p = { id: uid(), name: n };
-      state.people.push(p); state.period.vortrag[p.id] = 0; state.period.drinks[p.id] = 0;
-      logActivity("Person hinzugefügt: " + n);
-      addInput.value = ""; save(); renderMain();
+      addInput.value = "";
+      commit({ type: "addPerson", personId: uid(), name: n, log: "Person hinzugefügt: " + n });
     });
     addRow.appendChild(addInput); addRow.appendChild(addBtn);
     peopleCard.appendChild(addRow);
@@ -961,8 +972,7 @@
     priceInput.addEventListener("change", function (e) {
       var v = parseFloat(String(e.target.value).replace(",", "."));
       if (v > 0 && v !== state.price) {
-        logActivity("Preis pro Getränk: " + euro(state.price) + " → " + euro(v));
-        state.price = v; save(); updateTopbar();
+        commit({ type: "setPrice", price: v, log: "Preis pro Getränk: " + euro(state.price) + " → " + euro(v) });
       }
     });
     priceRow.appendChild(priceInput);
@@ -998,7 +1008,7 @@
           var data = JSON.parse(reader.result);
           if (!data.people) throw new Error("ungültig");
           if (!confirm("Backup importieren und aktuelle Daten überschreiben?")) return;
-          state = data; save(); renderMain();
+          sendNow({ type: "import", data: data, log: "Sicherung aus Datei importiert" }).catch(function () {});
         } catch (err) { alert("Diese Datei konnte nicht gelesen werden."); }
       };
       reader.readAsText(file);
@@ -1008,16 +1018,20 @@
     importRow.appendChild(importBtn); importRow.appendChild(importInput);
     settingsCard.appendChild(importRow);
 
+    var backupRow = el("div", { class: "settings-item" });
+    backupRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Automatische Sicherungen")]), el("div", { class: "hint" }, [text("Täglich und vor großen Änderungen")])]));
+    var backupBtn = el("button", { class: "btn-secondary", type: "button" }, [text("Anzeigen")]);
+    backupBtn.addEventListener("click", showBackups);
+    backupRow.appendChild(backupBtn);
+    settingsCard.appendChild(backupRow);
+
     var resetRow = el("div", { class: "settings-item" });
-    resetRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Alles zurücksetzen")]), el("div", { class: "hint" }, [text("Löscht alle Daten unwiderruflich")])]));
+    resetRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Alles zurücksetzen")]), el("div", { class: "hint" }, [text("Vorher wird eine Sicherung angelegt")])]));
     var resetBtn = el("button", { class: "btn-secondary btn-danger" }, [text("Zurücksetzen")]);
     resetBtn.addEventListener("click", function () {
-      if (!confirm("Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden.")) return;
+      if (!confirm("Wirklich ALLE Daten löschen?")) return;
       if (!confirm("Ganz sicher? Strichlisten, Einkäufe, Vorträge und Verlauf werden gelöscht. Die Personen bleiben.")) return;
-      var kept = state.people, price = state.price;
-      state = defaultState(); state.people = kept; state.price = price;
-      state.people.forEach(function (p) { state.period.drinks[p.id] = 0; state.period.vortrag[p.id] = 0; });
-      save(); renderMain();
+      sendNow({ type: "reset", log: "Alles zurückgesetzt" }).catch(function () {});
     });
     resetRow.appendChild(resetBtn);
     settingsCard.appendChild(resetRow);
@@ -1026,19 +1040,52 @@
     return wrap;
   }
 
-  // Stellt die Periode von vor der letzten Abrechnung wieder her; seither Erfasstes bleibt erhalten.
   function revertLastClose() {
     var last = state.history[0];
     if (!confirm("Abrechnung „" + last.label + "“ zurücknehmen?")) return;
-    var restored = last.undo, current = state.period;
-    Object.keys(current.drinks).forEach(function (id) {
-      restored.drinks[id] = (restored.drinks[id] || 0) + current.drinks[id];
-    });
-    restored.einkaufe = current.einkaufe.concat(restored.einkaufe);
-    state.period = restored;
-    state.history.shift();
-    logActivity("Abrechnung zurückgenommen: " + last.label);
-    save(); renderMain();
+    sendNow({ type: "revert", entryId: last.id, log: "Abrechnung zurückgenommen: " + last.label }).catch(function () {});
+  }
+
+  function backupName(key) {
+    var m = key.match(/^backup\/(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)\.(\d+)Z_(.*)$/);
+    if (!m) return key;
+    // Der Tagesstand ist der Stand vor der ersten Änderung des Tages.
+    if (m[6] === "Tagesstand") return new Date(m[1] + "T12:00:00Z").toLocaleDateString("de-DE") + " · Beginn des Tages";
+    var d = new Date(m[1] + "T" + m[2] + ":" + m[3] + ":" + m[4] + "Z");
+    return d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " + m[6];
+  }
+
+  function showBackups() {
+    var overlay = el("div", { class: "overlay" });
+    var sheet = el("div", { class: "sheet" });
+    var list = el("div", {}, [el("p", { class: "empty-hint" }, [text("Lade…")])]);
+    var close = el("button", { class: "btn-secondary", type: "button" }, [text("Schließen")]);
+    close.addEventListener("click", function () { overlay.remove(); });
+    sheet.appendChild(el("h3", {}, [text("Sicherungen")]));
+    sheet.appendChild(list);
+    sheet.appendChild(el("div", { class: "sheet-actions" }, [close]));
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+
+    fetch(SYNC_URL + "?backups=1", { headers: { "x-sync-secret": groupCode } }).then(function (r) {
+      if (!r.ok) throw new Error("bad status");
+      return r.json();
+    }).then(function (res) {
+      list.innerHTML = "";
+      if (!res.backups.length) list.appendChild(el("p", { class: "empty-hint" }, [text("Noch keine Sicherung. Die erste entsteht beim nächsten Eintrag.")]));
+      res.backups.forEach(function (key) {
+        var row = el("div", { class: "settings-item" });
+        row.appendChild(el("div", { class: "hint" }, [text(backupName(key))]));
+        var btn = el("button", { class: "btn-secondary", type: "button" }, [text("Zurückholen")]);
+        btn.addEventListener("click", function () {
+          if (!confirm("Stand „" + backupName(key) + "“ zurückholen? Alles danach Eingetragene verschwindet.")) return;
+          overlay.remove();
+          sendNow({ type: "restore", key: key, log: "Sicherung zurückgeholt: " + backupName(key) }).catch(function () {});
+        });
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+    }).catch(function () { list.innerHTML = ""; list.appendChild(el("p", { class: "empty-hint" }, [text("Keine Verbindung.")])); });
   }
 
   // ---------- Modal: Periode abschließen ----------
@@ -1064,24 +1111,15 @@
     var confirmBtn = el("button", { class: "btn-primary" }, [text("Abrechnung erzeugen")]);
     confirmBtn.addEventListener("click", function () {
       var label = input.value.trim() || suggestion;
-      var rows = state.people.map(function (p) {
-        var c = personCalc(p);
-        return { name: p.name, vortrag: c.vortrag, einkaufe: c.einkaufe, verbraucht: c.verbraucht, guthaben: c.guthaben };
-      });
-      var entry = { id: uid(), label: label, closedAt: new Date().toISOString(), price: state.price, rows: rows };
-      entry.undo = JSON.parse(JSON.stringify(state.period));
-      state.history.forEach(function (h) { delete h.undo; });
-      state.history.unshift(entry);
-      logActivity("Abrechnung erzeugt: " + label);
+      overlay.remove();
       lastQuickAction = null;
-
-      var newVortrag = {};
-      state.people.forEach(function (p) { newVortrag[p.id] = personCalc(p).guthaben; });
-      state.period = { startedAt: entry.closedAt, vortrag: newVortrag, drinks: {}, einkaufe: [] };
-      state.people.forEach(function (p) { state.period.drinks[p.id] = 0; });
-
-      save(); overlay.remove(); currentView = "verlauf"; renderMain(); renderTabs();
-      printAbrechnung(entry);
+      var entryId = uid();
+      sendNow({ type: "close", entryId: entryId, label: label, closedAt: new Date().toISOString(), log: "Abrechnung erzeugt: " + label })
+        .then(function () {
+          currentView = "verlauf"; renderMain(); renderTabs();
+          var entry = state.history.find(function (h) { return h.id === entryId; });
+          if (entry) printAbrechnung(entry);
+        }, function () {});
     });
     actions.appendChild(cancel); actions.appendChild(confirmBtn);
     sheet.appendChild(actions);
@@ -1124,11 +1162,12 @@
 
   var invite = takeInvite();
   if (invite) openInvite(invite);
-  else if (groupCode) fetchServerState(true); else showCodeModal();
+  else if (groupCode) fetchServerState(); else showCodeModal();
+  window.addEventListener("online", fetchServerState);
   window.addEventListener("hashchange", function () { var code = takeInvite(); if (code) openInvite(code); });
-  setInterval(function () { fetchServerState(false); }, 8000);
+  setInterval(fetchServerState, 8000);
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") fetchServerState(false);
+    if (document.visibilityState === "visible") fetchServerState();
   });
 })();
 </script>
