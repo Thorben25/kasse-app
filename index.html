@@ -6,62 +6,44 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hot Pigs Kasse">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#EDF1E6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#26312B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E6EEF2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C171D" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Hot%20Pigs%20Kasse%22%2C%22short_name%22%3A%22Hot%20Pigs%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%2326312B%22%2C%22theme_color%22%3A%22%2326312B%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22icon-180.png%22%2C%22sizes%22%3A%22180x180%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22icon-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Hot%20Pigs%20Kasse%22%2C%22short_name%22%3A%22Hot%20Pigs%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22.%22%2C%22background_color%22%3A%22%230C171D%22%2C%22theme_color%22%3A%22%230C171D%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22icon-180.png%22%2C%22sizes%22%3A%22180x180%22%2C%22type%22%3A%22image%2Fpng%22%7D%2C%7B%22src%22%3A%22icon-512.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 
 <style>
   :root {
-    --bg: #EDF1E6;
-    --surface: #FFFFFF;
-    --surface-2: #F7F9F3;
-    --ink: #22291D;
-    --ink-muted: #5C6653;
-    --border: #D6DCC9;
-    --accent: #B8722E;
-    --accent-ink: #FFFFFF;
-    --owe: #B23A2E;
-    --owe-bg: #F6E2DE;
-    --credit: #3F6B4A;
-    --credit-bg: #E1EBE0;
-    --neutral-bg: #E9ECE1;
-    --shadow: 0 1px 2px rgba(34,41,29,0.06), 0 4px 14px rgba(34,41,29,0.07);
-    --radius-card: 14px;
-    --radius-pill: 999px;
-    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --bg: #e6eef2; --bg-2: #f7fafb; --surface: #ffffff; --surface-2: #f0f5f7; --ink: #12242e; --ink-muted: #4d616d;
+    --border: rgba(18,36,46,0.12); --accent: #ffb21f; --accent-ink: #12242e; --accent-text: #8a5300;
+    --owe: #b3261e; --owe-bg: #fde4e1; --credit: #1c6b45; --credit-bg: #dcf0e5; --neutral-bg: #edf2f4;
+    --beer-1: #ffc93d; --beer-2: #f09a0c; --foam: #fffdf3; --glass: rgba(255,255,255,0.78);
+    --shadow: 0 6px 24px rgba(18,36,46,0.10);
+    --radius-card: 22px; --radius-pill: 999px;
+    --font-ui: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #26312B;
-      --surface: #2F3B33;
-      --surface-2: #2A362F;
-      --ink: #EDE6D8;
-      --ink-muted: #A9B3A0;
-      --border: #3D4A41;
-      --accent: #D99A44;
-      --accent-ink: #22291D;
-      --owe: #E2695A;
-      --owe-bg: #4A2E29;
-      --credit: #7FA88A;
-      --credit-bg: #2C3F32;
-      --neutral-bg: #34413A;
-      --shadow: 0 1px 2px rgba(0,0,0,0.25), 0 4px 16px rgba(0,0,0,0.3);
+    --bg: #0c171d; --bg-2: #13242d; --surface: #182a34; --surface-2: #213641; --ink: #f0f5f7; --ink-muted: #a3b7c2;
+    --border: rgba(240,245,247,0.13); --accent: #ffb938; --accent-ink: #12242e; --accent-text: #ffc14d;
+    --owe: #ff9385; --owe-bg: #43231f; --credit: #86d6a8; --credit-bg: #17372b; --neutral-bg: #21343e;
+    --beer-1: #9c6105; --beer-2: #734300; --foam: #b98222; --glass: rgba(33,54,65,0.78);
+    --shadow: 0 8px 28px rgba(0,0,0,0.38);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #26312B; --surface: #2F3B33; --surface-2: #2A362F; --ink: #EDE6D8; --ink-muted: #A9B3A0;
-    --border: #3D4A41; --accent: #D99A44; --accent-ink: #22291D; --owe: #E2695A; --owe-bg: #4A2E29;
-    --credit: #7FA88A; --credit-bg: #2C3F32; --neutral-bg: #34413A;
-    --shadow: 0 1px 2px rgba(0,0,0,0.25), 0 4px 16px rgba(0,0,0,0.3);
+    --bg: #0c171d; --bg-2: #13242d; --surface: #182a34; --surface-2: #213641; --ink: #f0f5f7; --ink-muted: #a3b7c2;
+    --border: rgba(240,245,247,0.13); --accent: #ffb938; --accent-ink: #12242e; --accent-text: #ffc14d;
+    --owe: #ff9385; --owe-bg: #43231f; --credit: #86d6a8; --credit-bg: #17372b; --neutral-bg: #21343e;
+    --beer-1: #9c6105; --beer-2: #734300; --foam: #b98222; --glass: rgba(33,54,65,0.78);
+    --shadow: 0 8px 28px rgba(0,0,0,0.38);
   }
   :root[data-theme="light"] {
-    --bg: #EDF1E6; --surface: #FFFFFF; --surface-2: #F7F9F3; --ink: #22291D; --ink-muted: #5C6653;
-    --border: #D6DCC9; --accent: #B8722E; --accent-ink: #FFFFFF; --owe: #B23A2E; --owe-bg: #F6E2DE;
-    --credit: #3F6B4A; --credit-bg: #E1EBE0; --neutral-bg: #E9ECE1;
-    --shadow: 0 1px 2px rgba(34,41,29,0.06), 0 4px 14px rgba(34,41,29,0.07);
+    --bg: #e6eef2; --bg-2: #f7fafb; --surface: #ffffff; --surface-2: #f0f5f7; --ink: #12242e; --ink-muted: #4d616d;
+    --border: rgba(18,36,46,0.12); --accent: #ffb21f; --accent-ink: #12242e; --accent-text: #8a5300;
+    --owe: #b3261e; --owe-bg: #fde4e1; --credit: #1c6b45; --credit-bg: #dcf0e5; --neutral-bg: #edf2f4;
+    --beer-1: #ffc93d; --beer-2: #f09a0c; --foam: #fffdf3; --glass: rgba(255,255,255,0.78);
+    --shadow: 0 6px 24px rgba(18,36,46,0.10);
   }
 
   * { box-sizing: border-box; }
@@ -82,38 +64,18 @@
     * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
   }
 
-  #app {
-    max-width: 520px;
-    margin: 0 auto;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background:
-      repeating-linear-gradient(var(--bg) 0 39px, var(--border) 39px 40px);
-    background-attachment: local;
-  }
+  body { background: linear-gradient(var(--bg), var(--bg-2)) fixed; }
+  #app { max-width: 520px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
 
   header.topbar {
     position: sticky; top: 0; z-index: 20;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px;
-    padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 12px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 12px;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   }
-  .brand { display: flex; align-items: baseline; gap: 8px; }
-  .brand .mark { font-size: 1.3rem; }
-  .brand h1 {
-    margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: 0.01em;
-    text-wrap: balance;
-  }
-  .brand .sub { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-muted); }
-  .topbar .total {
-    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    text-align: right; font-size: 0.95rem; font-weight: 600;
-  }
-  .topbar .total small { display: block; font-family: var(--font-ui); font-size: 0.62rem; text-transform: uppercase;
-    letter-spacing: 0.08em; color: var(--ink-muted); font-weight: 600; }
+  header.topbar h1 { margin: 0; font-size: 2rem; line-height: 1; letter-spacing: -0.02em; font-weight: 800; }
+  .topbar .total { text-align: right; font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .topbar .total small { display: block; font-size: 0.8rem; color: var(--ink-muted); font-weight: 600; }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: background-color 0.3s; }
   .sync-dot.sync-synced { background: var(--credit); }
   .sync-dot.sync-saving { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
@@ -121,12 +83,10 @@
   .sync-dot.sync-offline { background: var(--owe); }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-  main { flex: 1; padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px)); }
+  main { flex: 1; padding: 14px 14px calc(120px + env(safe-area-inset-bottom, 0px)); }
+  main.with-bar { padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px)); }
 
-  h2.section-title {
-    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em;
-    color: var(--ink-muted); margin: 18px 4px 8px; font-weight: 700;
-  }
+  h2.section-title { font-size: 1.05rem; color: var(--ink); margin: 20px 4px 10px; font-weight: 800; }
   h2.section-title:first-child { margin-top: 4px; }
 
   .search {
@@ -144,8 +104,8 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
     padding: 12px 14px; box-shadow: var(--shadow);
   }
-  .banner .tile .label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); font-weight: 700; }
-  .banner .tile .value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+  .banner .tile .label { font-size: 0.82rem; color: var(--ink-muted); font-weight: 600; }
+  .banner .tile .value { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
   .banner .tile.owe .value { color: var(--owe); }
   .banner .tile.credit .value { color: var(--credit); }
 
@@ -154,32 +114,48 @@
     box-shadow: var(--shadow); margin-bottom: 10px; overflow: hidden;
   }
 
-  .person-row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 12px 14px;
+  .entry-form input[type="text"] {
+    padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.95rem; color: var(--ink);
   }
-  .person-row .name { flex: 1; min-width: 0; }
-  .person-row .name .n { font-weight: 650; font-size: 0.98rem; display: block; }
-  .person-row .name .m { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--ink-muted); }
-  .count-input {
-    width: 52px; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-    font-size: 1.15rem; font-weight: 700; border: 1px solid var(--border); border-radius: 10px;
-    background: var(--surface-2); padding: 6px 2px;
+  .search { margin-bottom: 12px; }
+  .per-drink { margin: 0 4px 10px; font-size: 0.85rem; color: var(--ink-muted); }
+  .glasses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .glass {
+    position: relative; overflow: hidden; height: 134px; padding: 14px; border: 0; cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: var(--surface); border-radius: 16px 16px 32px 32px; box-shadow: inset 0 0 0 1.5px var(--border), var(--shadow);
+    transition: transform 0.12s; -webkit-user-select: none; user-select: none;
   }
-  .stepper { display: flex; align-items: center; gap: 6px; }
-  .step-btn {
-    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--surface-2); font-size: 1.05rem; font-weight: 700; line-height: 1;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  .glass:active { transform: scale(0.96); }
+  .glass .beer {
+    position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(var(--beer-1), var(--beer-2));
+    transition: height 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
   }
-  .step-btn:active { transform: scale(0.94); }
-  .big-plus {
-    width: 44px; height: 44px; border-radius: var(--radius-pill); border: none;
-    background: var(--accent); color: var(--accent-ink); font-size: 1.3rem; font-weight: 800;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-    box-shadow: var(--shadow); flex-shrink: 0;
+  .glass .beer::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 11px; background: var(--foam); border-radius: 8px 8px 0 0; }
+  .glass .beer.empty::before { display: none; }
+  .glass .n, .glass .foot { position: relative; }
+  .glass .n { font-size: 1.06rem; font-weight: 800; align-self: flex-start; padding-right: 4px; overflow-wrap: anywhere; }
+  .glass .foot { display: flex; justify-content: space-between; align-items: flex-end; }
+  .glass .c { font-size: 2.75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .glass .e { font-size: 0.82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .action-bar {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 29;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); max-width: 496px;
+    background: var(--ink); color: var(--bg-2); border-radius: 26px; padding: 12px 14px; box-shadow: var(--shadow);
   }
-  .big-plus:active { transform: scale(0.92); }
+  .action-bar .top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .action-bar .who { flex: 1; min-width: 0; font-weight: 800; }
+  .action-bar input {
+    width: 64px; text-align: center; font-size: 1.05rem; font-weight: 800; border: 0; border-radius: 12px; padding: 7px 2px;
+    background: var(--bg-2); color: var(--ink);
+  }
+  .action-bar .acts { display: flex; gap: 8px; }
+  .action-bar button {
+    flex: 1; border: 0; border-radius: var(--radius-pill); padding: 11px 6px; font-weight: 800; font-size: 0.92rem; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .action-bar .close { flex: 0 0 auto; background: transparent; color: inherit; padding: 6px 8px; font-size: 1.1rem; }
 
   .tile-row { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
   .balance-tile {
@@ -192,7 +168,7 @@
   .balance-tile .name .n { font-weight: 700; font-size: 0.95rem; }
   .balance-tile .name .m { font-size: 0.73rem; opacity: 0.85; display: block; }
   .balance-tile .amt {
-    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-family: var(--font-ui); font-variant-numeric: tabular-nums;
     font-size: 1.05rem; font-weight: 800; white-space: nowrap;
   }
   .balance-tile.owe .amt, .balance-tile.owe .m { color: var(--owe); }
@@ -201,7 +177,7 @@
 
   form.entry-form { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 700; }
+  .field label { font-size: 0.82rem; color: var(--ink-muted); font-weight: 700; }
   .field input, .field select {
     padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--surface-2); font-size: 0.95rem;
@@ -224,7 +200,7 @@
   .purchase-item .who { flex: 1; }
   .purchase-item .who .n { font-weight: 650; font-size: 0.9rem; }
   .purchase-item .who .note { font-size: 0.76rem; color: var(--ink-muted); }
-  .purchase-item .amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .purchase-item .amt { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-weight: 700; }
   .icon-btn {
     width: 30px; height: 30px; border-radius: 8px; border: none; background: transparent;
     color: var(--ink-muted); display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -234,7 +210,7 @@
   .history-row { justify-content: space-between; cursor: pointer; }
   .history-row .lbl { font-weight: 700; }
   .history-row .lbl .date { display: block; font-size: 0.74rem; color: var(--ink-muted); font-weight: 500; }
-  .history-row .tot { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--owe); font-weight: 700; }
+  .history-row .tot { font-family: var(--font-ui); font-variant-numeric: tabular-nums; color: var(--owe); font-weight: 700; }
   .chevron { color: var(--ink-muted); }
 
   .settings-group { padding: 4px 4px 0; }
@@ -244,27 +220,26 @@
   .settings-item .hint { font-size: 0.76rem; color: var(--ink-muted); margin-top: 2px; }
 
   nav.tabbar {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 30;
-    width: 100%; max-width: 520px;
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    background: var(--surface); border-top: 1px solid var(--border);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 30;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); max-width: 496px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 7px;
+    background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 32px; box-shadow: var(--shadow);
   }
   .tab-btn {
-    display: flex; flex-direction: column; align-items: center; gap: 3px;
-    background: none; border: none; padding: 6px 2px; cursor: pointer; color: var(--ink-muted);
-    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.01em;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+    background: none; border: none; border-radius: 24px; padding: 7px 0 6px; cursor: pointer; color: var(--ink-muted);
+    font-size: 0.68rem; font-weight: 700;
   }
-  .tab-btn svg { width: 21px; height: 21px; }
-  .tab-btn.active { color: var(--accent); }
+  .tab-btn svg { width: 20px; height: 20px; }
+  .tab-btn.active { background: var(--ink); color: var(--bg-2); }
 
   .overlay {
     position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.42);
     display: flex; align-items: flex-end; justify-content: center;
   }
   .sheet {
-    width: 100%; max-width: 520px; background: var(--surface); border-radius: 18px 18px 0 0;
+    width: 100%; max-width: 520px; background: var(--surface); border-radius: 28px 28px 0 0;
     padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
     max-height: 82vh; overflow-y: auto;
   }
@@ -273,16 +248,8 @@
   .sheet-actions .btn-primary, .sheet-actions .btn-secondary { flex: 1; }
 
   .empty-hint { padding: 22px 16px; text-align: center; color: var(--ink-muted); font-size: 0.88rem; }
-  .breakdown { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--ink-muted); padding: 0 14px 12px; }
+  .breakdown { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--ink-muted); padding: 0 14px 12px; }
   .breakdown div { display: flex; justify-content: space-between; padding: 2px 0; }
-
-  .undo-bar {
-    display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 10px;
-    padding: 10px 14px; border-radius: var(--radius-card); border: 1px dashed var(--accent);
-    background: var(--surface-2); color: var(--accent); font-weight: 700; font-size: 0.88rem;
-    cursor: pointer;
-  }
-  .undo-bar:active { transform: scale(0.99); }
 
   .activity-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; }
   .activity-row .txt { font-size: 0.86rem; }
@@ -314,15 +281,9 @@
     #printArea thead th { border-bottom: 2px solid #111; font-family: Georgia, serif; }
     #printArea tfoot td { border-top: 2px solid #111; border-bottom: none; font-weight: 700; padding-top: 10px; }
   }
-  .plus5 {
-    width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--radius-pill); border: 1px solid var(--accent);
-    background: transparent; color: var(--accent); font-weight: 800; font-size: 0.8rem; cursor: pointer;
-  }
-  .plus5:active { transform: scale(0.94); }
-  .person-row { gap: 8px; }
   .chart { display: flex; align-items: flex-end; gap: 6px; padding: 14px 12px 10px; }
   .chart .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .chart .val { font-family: var(--font-mono); font-size: 0.62rem; color: var(--ink-muted); white-space: nowrap; }
+  .chart .val { font-family: var(--font-ui); font-size: 0.62rem; color: var(--ink-muted); white-space: nowrap; }
   .chart .bar { width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: var(--accent); opacity: 0.55; }
   .chart .col.last .bar { opacity: 1; }
   .chart .lbl { font-size: 0.66rem; color: var(--ink-muted); }
@@ -333,16 +294,10 @@
 
 <div id="app">
   <header class="topbar">
-    <div class="brand">
-      <span class="mark" aria-hidden="true">🍺</span>
-      <div>
-        <h1>Hot Pigs Kasse</h1>
-        <div class="sub">Strichliste</div>
-      </div>
-    </div>
+    <h1 id="viewTitle">Wer trinkt?</h1>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="syncDot" class="sync-dot sync-connecting" title="Verbinde…"></span>
-      <div class="total" id="topbarTotal"><small>Offen</small>0,00 €</div>
+      <div class="total" id="topbarTotal"><small>offen</small>0,00 €</div>
     </div>
   </header>
 
@@ -351,11 +306,11 @@
   <nav class="tabbar" id="tabbar">
     <button class="tab-btn" data-view="erfassen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v16M10 4v16M14 4v16M18 4l3 16"/></svg>
-      Erfassen
+      Trinken
     </button>
     <button class="tab-btn" data-view="einkaeufe">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.5 10a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2L4 8Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>
-      Einkäufe
+      Einkauf
     </button>
     <button class="tab-btn" data-view="saldo">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l-3 6a3 3 0 0 0 6 0l-3-6Zm14 0l-3 6a3 3 0 0 0 6 0l-3-6ZM5 7h14M8 21h8"/></svg>
@@ -367,7 +322,7 @@
     </button>
     <button class="tab-btn" data-view="verwalten">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.96 19a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.96a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.04-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.62.49 1.16 1.04 1.44H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-      Verwalten
+      Mehr
     </button>
   </nav>
 </div>
@@ -648,7 +603,7 @@
 
   function updateTopbar() {
     var total = state.people.reduce(function (s, p) { return s + personCalc(p).zuZahlen; }, 0);
-    document.getElementById("topbarTotal").innerHTML = "<small>Offen</small>" + euro(total);
+    document.getElementById("topbarTotal").innerHTML = "<small>offen</small>" + euro(total);
   }
 
   function printAbrechnung(entry) {
@@ -695,98 +650,111 @@
 
   // ---------- Views ----------
 
-  function viewErfassen() {
-    var wrap = el("div", {});
+  // Füllstand vom letzten Zeichnen, damit sich das Glas sichtbar weiter füllt.
+  var fillBefore = {};
 
-    if (lastQuickAction) {
-      var undoBar = el("button", { class: "undo-bar", type: "button" }, []);
-      var arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      arrow.setAttribute("viewBox", "0 0 24 24"); arrow.setAttribute("width", "16"); arrow.setAttribute("height", "16");
-      arrow.innerHTML = '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-      undoBar.appendChild(arrow);
-      undoBar.appendChild(el("span", {}, [text(
-        lastQuickAction.personName + " " + (lastQuickAction.delta > 0 ? "+" + lastQuickAction.delta : "–1") + " · Rückgängig"
-      )]));
-      undoBar.addEventListener("click", function () {
-        var a = lastQuickAction;
-        lastQuickAction = null;
-        commit({ type: "drink", personId: a.personId, delta: -a.delta,
-          log: "Rückgängig: " + a.personName + " " + (a.delta > 0 ? "+" + a.delta : "–1") + " Bier" });
-      });
-      wrap.appendChild(undoBar);
-    }
+  function glass(p, max) {
+    var drinks = state.period.drinks[p.id] || 0;
+    var fill = Math.round(drinks / max * 68);
+    var beer = el("span", { class: "beer" + (drinks ? "" : " empty") });
+    beer.style.height = (p.id in fillBefore ? fillBefore[p.id] : fill) + "%";
+    if (beer.style.height !== fill + "%") requestAnimationFrame(function () {
+      requestAnimationFrame(function () { beer.style.height = fill + "%"; });
+    });
+    fillBefore[p.id] = fill;
 
-    wrap.appendChild(el("input", {
-      class: "search", type: "search", placeholder: "Person suchen…", value: searchTerm,
-      oninput: function (e) { searchTerm = e.target.value; renderMain(); }
-    }));
+    var tile = el("button", { class: "glass", type: "button", "aria-label": "Ein Getränk für " + p.name + ", bisher " + drinks }, [
+      beer,
+      el("span", { class: "n" }, [text(p.name)]),
+      el("span", { class: "foot" }, [
+        el("span", { class: "c" }, [text(String(drinks))]),
+        el("span", { class: "e" }, [text(euro(personCalc(p).verbraucht))])
+      ])
+    ]);
+    tile.addEventListener("click", function () {
+      lastQuickAction = { personId: p.id, delta: 1 };
+      commit({ type: "drink", personId: p.id, delta: 1, log: p.name + " +1 Bier" });
+    });
+    return tile;
+  }
 
-    var list = el("div", { class: "card" });
+  function fillGlasses(grid) {
     // Wer oft trinkt, steht oben. Gezählt werden nur abgeschlossene Monate,
-    // damit die Liste beim Tippen nicht umspringt.
+    // damit die Karten beim Tippen nicht umspringen.
     var usage = {};
     state.history.forEach(function (m) {
       m.rows.forEach(function (r) { usage[r.name] = (usage[r.name] || 0) + r.verbraucht; });
     });
-    var people = state.people.slice().sort(function (a, b) {
+    var max = Math.max.apply(null, state.people.map(function (p) { return state.period.drinks[p.id] || 0; }).concat(5));
+    grid.innerHTML = "";
+    state.people.slice().sort(function (a, b) {
       return (usage[b.name] || 0) - (usage[a.name] || 0) || a.name.localeCompare(b.name, "de");
-    });
-    var filtered = people.filter(function (p) { return p.name.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1; });
+    }).filter(function (p) {
+      return p.name.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1;
+    }).forEach(function (p) { grid.appendChild(glass(p, max)); });
+    if (!grid.children.length) grid.appendChild(el("div", { class: "empty-hint" }, [text("Niemand gefunden.")]));
+  }
 
-    if (filtered.length === 0) {
-      list.appendChild(el("div", { class: "empty-hint" }, [text("Niemand gefunden.")]));
+  function viewErfassen() {
+    var wrap = el("div", {});
+    var grid = el("div", { class: "glasses" });
+    wrap.appendChild(el("input", {
+      class: "search", type: "search", placeholder: "Person suchen…", value: searchTerm,
+      oninput: function (e) { searchTerm = e.target.value; fillGlasses(grid); }
+    }));
+    wrap.appendChild(el("p", { class: "per-drink" }, [text("Antippen bucht ein Getränk für " + euro(state.price) + ".")]));
+    fillGlasses(grid);
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  // Leiste zur zuletzt angetippten Person: korrigieren, +5, Anzahl ändern.
+  function actionBar() {
+    var old = document.querySelector(".action-bar");
+    if (old) old.remove();
+    var main = document.getElementById("main");
+    var a = currentView === "erfassen" && lastQuickAction;
+    var p = a && state.people.find(function (x) { return x.id === a.personId; });
+    main.classList.toggle("with-bar", Boolean(p));
+    if (!p) return;
+    var drinks = state.period.drinks[p.id] || 0;
+
+    function add(delta) {
+      lastQuickAction = { personId: p.id, delta: delta };
+      commit({ type: "drink", personId: p.id, delta: delta, log: p.name + " " + (delta > 0 ? "+" + delta : "–1") + " Bier" });
+    }
+    function button(label, action, cls) {
+      var b = el("button", { type: "button", class: cls || "" }, [text(label)]);
+      b.addEventListener("click", action);
+      return b;
     }
 
-    filtered.forEach(function (p, idx) {
-      var calc = personCalc(p);
-      var row = el("div", { class: "person-row" });
-      if (idx > 0) row.style.borderTop = "1px solid var(--border)";
-
-      var nameBox = el("div", { class: "name" }, [
-        el("span", { class: "n" }, [text(p.name)]),
-        el("span", { class: "m" }, [text(euro(calc.verbraucht))])
-      ]);
-
-      var minus = el("button", { class: "step-btn", "aria-label": "Ein Bier abziehen bei " + p.name }, [text("–")]);
-      minus.addEventListener("click", function () {
-        if ((state.period.drinks[p.id] || 0) <= 0) return;
-        lastQuickAction = { personId: p.id, personName: p.name, delta: -1 };
-        commit({ type: "drink", personId: p.id, delta: -1, log: p.name + " –1 Bier" });
-      });
-
-      var count = el("input", {
-        class: "count-input", type: "number", inputMode: "numeric", min: "0",
-        value: state.period.drinks[p.id] || 0
-      });
-      count.addEventListener("change", function (e) {
-        var v = Math.max(0, parseInt(e.target.value, 10) || 0);
-        var old = state.period.drinks[p.id] || 0;
-        if (v === old) return;
-        lastQuickAction = null;
-        commit({ type: "setDrinks", personId: p.id, value: v, log: p.name + ": Bier-Anzahl " + old + " → " + v });
-      });
-
-      var stepper = el("div", { class: "stepper" }, [minus, count]);
-
-      var plus = el("button", { class: "big-plus", "aria-label": "Ein Bier für " + p.name }, [text("+")]);
-      plus.addEventListener("click", function () {
-        lastQuickAction = { personId: p.id, personName: p.name, delta: 1 };
-        commit({ type: "drink", personId: p.id, delta: 1, log: p.name + " +1 Bier" });
-      });
-
-      var five = el("button", { class: "plus5", type: "button", "aria-label": "Fünf Getränke für " + p.name }, [text("+5")]);
-      five.addEventListener("click", function () {
-        lastQuickAction = { personId: p.id, personName: p.name, delta: 5 };
-        commit({ type: "drink", personId: p.id, delta: 5, log: p.name + " +5 Bier" });
-      });
-
-      row.appendChild(nameBox); row.appendChild(stepper); row.appendChild(five); row.appendChild(plus);
-      list.appendChild(row);
+    var input = el("input", { type: "number", inputMode: "numeric", min: "0", value: drinks, "aria-label": "Anzahl für " + p.name });
+    input.addEventListener("change", function () {
+      var v = Math.max(0, parseInt(input.value, 10) || 0);
+      if (v === drinks) return;
+      lastQuickAction = { personId: p.id, delta: 0 };
+      input.blur();
+      commit({ type: "setDrinks", personId: p.id, value: v, log: p.name + ": Bier-Anzahl " + drinks + " → " + v });
     });
 
-    wrap.appendChild(el("h2", { class: "section-title" }, [text(state.people.length + " Personen · " + euro(state.price) + " pro Getränk")]));
-    wrap.appendChild(list);
-    return wrap;
+    var acts = el("div", { class: "acts" });
+    if (a.delta) acts.appendChild(button("Rückgängig", function () {
+      lastQuickAction = { personId: p.id, delta: 0 };
+      commit({ type: "drink", personId: p.id, delta: -a.delta,
+        log: "Rückgängig: " + p.name + " " + (a.delta > 0 ? "+" + a.delta : "–1") + " Bier" });
+    }));
+    acts.appendChild(button("–1", function () { if (drinks > 0) add(-1); }));
+    acts.appendChild(button("+5", function () { add(5); }));
+
+    document.body.appendChild(el("div", { class: "action-bar" }, [
+      el("div", { class: "top" }, [
+        el("span", { class: "who" }, [text(p.name)]),
+        input,
+        button("✕", function () { lastQuickAction = null; actionBar(); }, "close")
+      ]),
+      acts
+    ]));
   }
 
   function viewEinkaeufe() {
@@ -1327,6 +1295,9 @@
     var main = document.getElementById("main");
     main.innerHTML = "";
     main.appendChild(VIEWS[currentView]());
+    document.getElementById("viewTitle").textContent =
+      { erfassen: "Wer trinkt?", einkaeufe: "Einkauf", saldo: "Saldo", verlauf: "Verlauf", verwalten: "Mehr" }[currentView];
+    actionBar();
     updateTopbar();
   }
 
