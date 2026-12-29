@@ -314,6 +314,19 @@
     #printArea thead th { border-bottom: 2px solid #111; font-family: Georgia, serif; }
     #printArea tfoot td { border-top: 2px solid #111; border-bottom: none; font-weight: 700; padding-top: 10px; }
   }
+  .plus5 {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--radius-pill); border: 1px solid var(--accent);
+    background: transparent; color: var(--accent); font-weight: 800; font-size: 0.8rem; cursor: pointer;
+  }
+  .plus5:active { transform: scale(0.94); }
+  .person-row { gap: 8px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; padding: 14px 12px 10px; }
+  .chart .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .chart .val { font-family: var(--font-mono); font-size: 0.62rem; color: var(--ink-muted); white-space: nowrap; }
+  .chart .bar { width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: var(--accent); opacity: 0.55; }
+  .chart .col.last .bar { opacity: 1; }
+  .chart .lbl { font-size: 0.66rem; color: var(--ink-muted); }
+  .activity-row .who { color: var(--ink-muted); }
 </style>
 
 <div id="printArea"></div>
@@ -359,6 +372,9 @@
   </nav>
 </div>
 
+<script>
+  (function () { var t = localStorage.getItem("hotpigs-kasse-theme"); if (t) document.documentElement.setAttribute("data-theme", t); })();
+</script>
 <script src="ops.js"></script>
 <script>
 (function () {
@@ -400,6 +416,23 @@
   var pending = readStored(OPS_KEY, []);
   var sending = false;
   var state;
+  var me = readStored("hotpigs-kasse-ich", { role: "", name: "" });
+
+  function noteRole(r) {
+    var role = r.headers.get("x-rolle");
+    if (!role) return;
+    var name = decodeURIComponent(r.headers.get("x-name") || "");
+    if (role === me.role && name === me.name) return;
+    me = { role: role, name: name };
+    localStorage.setItem("hotpigs-kasse-ich", JSON.stringify(me));
+    if (state && currentView === "verwalten" && !userIsTyping()) renderMain();
+  }
+
+  // Code ungültig (geändert oder Zugang entfernt): gespeicherte Kopie auf dem Gerät löschen.
+  function locked() {
+    confirmed = KasseOps.empty(); persist(); rebuild(); renderMain();
+    showCodeModal("Dieser Zugang gilt nicht mehr.");
+  }
 
   function rebuild() {
     state = copy(confirmed);
@@ -429,7 +462,8 @@
       body: JSON.stringify({ op: op })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
-        if (r.status === 401) showCodeModal("Der Gruppen-Code wurde geändert.");
+        noteRole(r);
+        if (r.status === 401) locked();
         if (!r.ok || !body.state) { var err = new Error(body.error || "Keine Verbindung."); err.status = r.status; throw err; }
         return body.state;
       });
@@ -507,6 +541,7 @@
     return fetch(SYNC_URL, { headers: { "x-sync-secret": code } }).then(function (r) {
       if (r.status === 401) throw new Error("Falscher Code.");
       if (!r.ok) throw new Error("Keine Verbindung. Bitte später nochmal.");
+      noteRole(r);
       return r.json();
     }, function () { throw new Error("Keine Verbindung. Bitte später nochmal."); }).then(function (data) {
       groupCode = code; localStorage.setItem(CODE_KEY, code);
@@ -536,15 +571,17 @@
     });
   }
 
-  function shareInvite() {
-    var link = location.origin + location.pathname + "#code=" + encodeURIComponent(groupCode);
+  function shareInvite() { shareLink(groupCode); }
+
+  function shareLink(code) {
+    var link = location.origin + location.pathname + "#code=" + encodeURIComponent(code);
     if (navigator.share) { navigator.share({ title: "Hot Pigs Kasse", url: link }).catch(function () {}); return; }
     var manual = function () { prompt("Link zum Kopieren:", link); };
     if (!navigator.clipboard) { manual(); return; }
     navigator.clipboard.writeText(link).then(function () { alert("Einladungslink kopiert."); }, manual);
   }
 
-  function showCodeModal(message) {
+  function showCodeModal(message, cancellable) {
     var shown = document.querySelector("#codeOverlay p");
     if (shown) { shown.textContent = message || ""; return; }
     var overlay = el("div", { class: "overlay", id: "codeOverlay" });
@@ -554,7 +591,13 @@
     sheet.appendChild(el("h3", {}, [text("Gruppen-Code")]));
     sheet.appendChild(el("div", { class: "field" }, [el("label", {}, [text("Code oder Einladungslink einfügen")]), input]));
     sheet.appendChild(error);
-    sheet.appendChild(el("div", { class: "sheet-actions" }, [el("button", { class: "btn-primary", type: "submit" }, [text("Öffnen")])]));
+    var buttons = [el("button", { class: "btn-primary", type: "submit" }, [text("Öffnen")])];
+    if (cancellable) {
+      var cancel = el("button", { class: "btn-secondary", type: "button" }, [text("Abbrechen")]);
+      cancel.addEventListener("click", function () { overlay.remove(); });
+      buttons.unshift(cancel);
+    }
+    sheet.appendChild(el("div", { class: "sheet-actions" }, buttons));
     sheet.addEventListener("submit", function (e) {
       e.preventDefault();
       var code = codeFromLink(input.value) || input.value.trim();
@@ -570,7 +613,8 @@
   function fetchServerState() {
     if (!groupCode) return;
     fetch(SYNC_URL, { headers: { "x-sync-secret": groupCode } }).then(function (r) {
-      if (r.status === 401) showCodeModal("Der Gruppen-Code wurde geändert.");
+      noteRole(r);
+      if (r.status === 401) locked();
       if (!r.ok) throw new Error("bad status");
       return r.json();
     }).then(function (data) {
@@ -661,13 +705,13 @@
       arrow.innerHTML = '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
       undoBar.appendChild(arrow);
       undoBar.appendChild(el("span", {}, [text(
-        lastQuickAction.personName + " " + (lastQuickAction.delta > 0 ? "+1" : "–1") + " · Rückgängig"
+        lastQuickAction.personName + " " + (lastQuickAction.delta > 0 ? "+" + lastQuickAction.delta : "–1") + " · Rückgängig"
       )]));
       undoBar.addEventListener("click", function () {
         var a = lastQuickAction;
         lastQuickAction = null;
         commit({ type: "drink", personId: a.personId, delta: -a.delta,
-          log: "Rückgängig: " + a.personName + " " + (a.delta > 0 ? "+1" : "–1") + " Bier" });
+          log: "Rückgängig: " + a.personName + " " + (a.delta > 0 ? "+" + a.delta : "–1") + " Bier" });
       });
       wrap.appendChild(undoBar);
     }
@@ -678,7 +722,15 @@
     }));
 
     var list = el("div", { class: "card" });
-    var people = state.people.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
+    // Wer oft trinkt, steht oben. Gezählt werden nur abgeschlossene Monate,
+    // damit die Liste beim Tippen nicht umspringt.
+    var usage = {};
+    state.history.forEach(function (m) {
+      m.rows.forEach(function (r) { usage[r.name] = (usage[r.name] || 0) + r.verbraucht; });
+    });
+    var people = state.people.slice().sort(function (a, b) {
+      return (usage[b.name] || 0) - (usage[a.name] || 0) || a.name.localeCompare(b.name, "de");
+    });
     var filtered = people.filter(function (p) { return p.name.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1; });
 
     if (filtered.length === 0) {
@@ -722,7 +774,13 @@
         commit({ type: "drink", personId: p.id, delta: 1, log: p.name + " +1 Bier" });
       });
 
-      row.appendChild(nameBox); row.appendChild(stepper); row.appendChild(plus);
+      var five = el("button", { class: "plus5", type: "button", "aria-label": "Fünf Getränke für " + p.name }, [text("+5")]);
+      five.addEventListener("click", function () {
+        lastQuickAction = { personId: p.id, personName: p.name, delta: 5 };
+        commit({ type: "drink", personId: p.id, delta: 5, log: p.name + " +5 Bier" });
+      });
+
+      row.appendChild(nameBox); row.appendChild(stepper); row.appendChild(five); row.appendChild(plus);
       list.appendChild(row);
     });
 
@@ -855,8 +913,26 @@
     return wrap;
   }
 
+  function consumptionChart(entries) {
+    var totals = entries.map(function (m) { return m.rows.reduce(function (s, r) { return s + r.verbraucht; }, 0); });
+    var max = Math.max.apply(null, totals.concat(1));
+    var chart = el("div", { class: "card chart" });
+    entries.forEach(function (m, i) {
+      chart.appendChild(el("div", { class: "col" + (i === entries.length - 1 ? " last" : ""), title: m.label + ": " + euro(totals[i]) }, [
+        el("span", { class: "val" }, [text(Math.round(totals[i]) + " €")]),
+        el("div", { class: "bar", style: "height:" + Math.max(3, Math.round(totals[i] / max * 80)) + "px;" }),
+        el("span", { class: "lbl" }, [text(m.label.slice(0, 3))])
+      ]));
+    });
+    return chart;
+  }
+
   function viewVerlauf() {
     var wrap = el("div", {});
+    if (state.history.length > 1) {
+      wrap.appendChild(el("h2", { class: "section-title" }, [text("Verbrauch je Abrechnung")]));
+      wrap.appendChild(consumptionChart(state.history.slice(0, 8).reverse()));
+    }
     wrap.appendChild(el("h2", { class: "section-title" }, [text("Abgeschlossene Monate")]));
     var card = el("div", { class: "card" });
     if (state.history.length === 0) {
@@ -922,7 +998,8 @@
       log.slice(0, 15).forEach(function (entry, idx) {
         var row = el("div", { class: "activity-row" });
         if (idx > 0) row.style.borderTop = "1px solid var(--border)";
-        row.appendChild(el("span", { class: "txt" }, [text(entry.text)]));
+        row.appendChild(el("span", { class: "txt" }, [text(entry.text)].concat(
+          entry.by ? [el("span", { class: "who" }, [text(" · von " + entry.by)])] : [])));
         row.appendChild(el("span", { class: "when" }, [text(relativeTime(entry.ts))]));
         activityCard.appendChild(row);
       });
@@ -930,6 +1007,91 @@
     wrap.appendChild(activityCard);
 
     return wrap;
+  }
+
+  function accessCall(access) {
+    return fetch(SYNC_URL + (access ? "" : "?zugaenge=1"), {
+      method: access ? "POST" : "GET",
+      headers: { "content-type": "application/json", "x-sync-secret": groupCode },
+      body: access ? JSON.stringify({ access: access }) : undefined
+    }).then(function (r) {
+      return r.json().then(function (body) {
+        if (!r.ok) throw new Error(body.error || "Keine Verbindung.");
+        return body;
+      });
+    });
+  }
+
+  // Zugangsliste, die zuletzt geladen wurde. Bleibt beim Neuzeichnen stehen.
+  var accessData = null;
+
+  function accessCard() {
+    var card = el("div", { class: "card" });
+    var list = el("div", {});
+    var newLink = null;
+
+    function fail(err) { alert(err.message); }
+
+    function draw() {
+      list.innerHTML = "";
+      if (!accessData) { list.appendChild(el("div", { class: "empty-hint" }, [text("Lade…")])); return; }
+      if (!accessData.members.length) list.appendChild(el("div", { class: "empty-hint" }, [text("Noch keine persönlichen Zugänge.")]));
+      accessData.members.forEach(function (m) {
+        var row = el("div", { class: "settings-item" });
+        row.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text(m.name)]),
+          el("div", { class: "hint" }, [text(m.lastSeen ? "zuletzt " + relativeTime(m.lastSeen) : "noch nie genutzt")])]));
+        var remove = el("button", { class: "btn-secondary btn-danger", type: "button" }, [text("Entfernen")]);
+        remove.addEventListener("click", function () {
+          if (!confirm("Zugang von " + m.name + " sperren?")) return;
+          accessCall({ action: "remove", id: m.id }).then(reload, fail);
+        });
+        row.appendChild(remove);
+        list.appendChild(row);
+      });
+
+      var shared = el("div", { class: "settings-item" });
+      shared.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Gemeinsamer Code")]),
+        el("div", { class: "hint" }, [text(accessData.sharedOff ? "abgeschaltet" : "gilt noch für alle")])]));
+      var toggle = el("button", { class: "btn-secondary", type: "button" }, [text(accessData.sharedOff ? "Einschalten" : "Abschalten")]);
+      toggle.addEventListener("click", function () {
+        if (!accessData.sharedOff && !confirm("Gemeinsamen Code abschalten? Wer noch keinen persönlichen Zugang hat, kommt dann nicht mehr hinein.")) return;
+        accessCall({ action: "shared", off: !accessData.sharedOff }).then(reload, fail);
+      });
+      shared.appendChild(toggle);
+      list.appendChild(shared);
+    }
+
+    function reload() {
+      return accessCall().then(function (data) { accessData = data; draw(); }, function () {
+        if (!accessData) { list.innerHTML = ""; list.appendChild(el("div", { class: "empty-hint" }, [text("Keine Verbindung.")])); }
+      });
+    }
+
+    var form = el("form", { class: "entry-form", style: "border-top:1px solid var(--border);" });
+    var name = el("input", { type: "text", placeholder: "Name für neuen Zugang…" });
+    var result = el("div", {});
+    form.appendChild(name);
+    form.appendChild(el("button", { class: "btn-secondary", type: "submit" }, [text("Zugang anlegen")]));
+    form.appendChild(result);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var n = name.value.trim();
+      if (!n) return;
+      name.blur();
+      accessCall({ action: "create", name: n }).then(function (res) {
+        name.value = "";
+        result.innerHTML = "";
+        // Teilen braucht einen eigenen Tipp, sonst blockiert es das Handy.
+        var send = el("button", { class: "btn-primary", type: "button", style: "width:100%;" }, [text("Link für " + n + " teilen")]);
+        send.addEventListener("click", function () { shareLink(res.token); });
+        result.appendChild(send);
+        reload();
+      }, fail);
+    });
+
+    card.appendChild(list); card.appendChild(form);
+    draw(); reload();
+    return card;
   }
 
   function viewVerwalten() {
@@ -963,6 +1125,11 @@
     peopleCard.appendChild(addRow);
     wrap.appendChild(peopleCard);
 
+    if (me.role === "admin") {
+      wrap.appendChild(el("h2", { class: "section-title" }, [text("Zugänge")]));
+      wrap.appendChild(accessCard());
+    }
+
     wrap.appendChild(el("h2", { class: "section-title" }, [text("Einstellungen")]));
     var settingsCard = el("div", { class: "card settings-group" });
 
@@ -983,7 +1150,30 @@
     var inviteBtn = el("button", { class: "btn-secondary", type: "button" }, [text("Teilen")]);
     inviteBtn.addEventListener("click", shareInvite);
     inviteRow.appendChild(inviteBtn);
-    settingsCard.appendChild(inviteRow);
+    if (me.role === "shared") settingsCard.appendChild(inviteRow);
+
+    var themeRow = el("div", { class: "settings-item" });
+    themeRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Darstellung")])]));
+    var themeSelect = el("select", { style: "padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);" });
+    [["", "Wie das Handy"], ["light", "Hell"], ["dark", "Dunkel"]].forEach(function (o) {
+      themeSelect.appendChild(el("option", { value: o[0] }, [text(o[1])]));
+    });
+    themeSelect.value = localStorage.getItem("hotpigs-kasse-theme") || "";
+    themeSelect.addEventListener("change", function () {
+      var t = themeSelect.value;
+      if (t) { localStorage.setItem("hotpigs-kasse-theme", t); document.documentElement.setAttribute("data-theme", t); }
+      else { localStorage.removeItem("hotpigs-kasse-theme"); document.documentElement.removeAttribute("data-theme"); }
+    });
+    themeRow.appendChild(themeSelect);
+    settingsCard.appendChild(themeRow);
+
+    var codeRow = el("div", { class: "settings-item" });
+    codeRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Anderen Code eingeben")]),
+      el("div", { class: "hint" }, [text(me.role === "admin" ? "Angemeldet als Admin" : me.role === "member" ? "Angemeldet als " + me.name : "Angemeldet mit dem gemeinsamen Code")])]));
+    var codeBtn = el("button", { class: "btn-secondary", type: "button" }, [text("Wechseln")]);
+    codeBtn.addEventListener("click", function () { showCodeModal("", true); });
+    codeRow.appendChild(codeBtn);
+    settingsCard.appendChild(codeRow);
 
     var exportRow = el("div", { class: "settings-item" });
     exportRow.appendChild(el("div", {}, [el("div", { class: "lbl" }, [text("Backup exportieren")]), el("div", { class: "hint" }, [text("Als Datei speichern")])]));
